@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Бюджет">
+<meta name="theme-color" content="#f4f5f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1115" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<title>Бюджет</title>
+<style>
+  :root{
+    --bg:#f4f5f7; --card:#ffffff; --text:#14161a; --muted:#6b7280; --line:#e5e7eb;
+    --accent:#2f6fed; --accent-soft:#e8efff; --ok:#16a34a; --warn:#d97706; --bad:#dc2626;
+    --radius:16px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#0f1115; --card:#181b21; --text:#eef0f3; --muted:#9aa1ad; --line:#2a2f38;
+      --accent:#5b8cff; --accent-soft:#1d2a47; --ok:#22c55e; }
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--text);
+    font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif}
+  .wrap{max-width:520px;margin:0 auto;
+    padding:calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 96px)}
+  .head{display:flex;justify-content:space-between;align-items:center;margin:2px 2px 12px}
+  .head b{font-size:22px}
+  .card{background:var(--card);border-radius:var(--radius);padding:16px;margin-bottom:12px;border:1px solid var(--line)}
+  .big{font-size:34px;font-weight:700;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+  .sub{color:var(--muted);font-size:14px}
+  .bar{height:8px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:10px}
+  .bar>i{display:block;height:100%;background:var(--accent);border-radius:6px;transition:width .3s}
+  .row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .row + .row{margin-top:6px}
+  .num{font-variant-numeric:tabular-nums;white-space:nowrap}
+  .month{display:flex;align-items:center;gap:6px}
+  .month button{background:var(--card);border:1px solid var(--line);color:var(--text);width:34px;height:34px;border-radius:10px;font-size:18px}
+  .month span{min-width:118px;text-align:center;font-weight:600}
+  input{width:100%;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);
+    border-radius:12px;padding:12px 14px;outline:none;-webkit-appearance:none;min-height:46px}
+  input:focus{border-color:var(--accent)}
+  .amount{font-size:28px;font-weight:700;text-align:center;padding:14px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+  .chip{border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:999px;padding:8px 12px;font:inherit;font-size:14px}
+  .chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+  .btn{width:100%;margin-top:12px;border:0;border-radius:12px;padding:14px;font:inherit;font-weight:600;background:var(--accent);color:#fff}
+  .btn.ghost{background:var(--bg);color:var(--text);border:1px solid var(--line)}
+  .btn.danger{background:var(--bad)}
+  .btn:disabled{opacity:.45}
+  .cat{padding:10px 0;border-top:1px solid var(--line)}
+  .cat:first-child{border-top:0;padding-top:0}
+  .cat .bar{height:6px;margin-top:6px}
+  .tag{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:2px}
+  .over{color:var(--bad)} .good{color:var(--ok)}
+  .item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+  .item:first-child{border-top:0}
+  .item .l{min-width:0}
+  .item .t{font-weight:600}
+  .item .n{color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .item .r{display:flex;align-items:center;gap:8px;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .del{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:8px;padding:4px 8px;font:inherit;font-size:13px}
+  .del.sure{background:var(--bad);border-color:var(--bad);color:#fff}
+  .tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);
+    display:flex;padding:8px 10px calc(env(safe-area-inset-bottom) + 8px);gap:6px;justify-content:center;z-index:5}
+  .tabs a{flex:1;max-width:130px;text-align:center;text-decoration:none;color:var(--muted);padding:10px 4px;border-radius:12px;font-weight:600;font-size:14px}
+  .tabs a.on{background:var(--accent-soft);color:var(--accent)}
+  .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 84px);transform:translateX(-50%);
+    background:var(--text);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9;max-width:90vw;text-align:center}
+  .toast.show{opacity:1}
+  .hidden{display:none !important}
+  .empty{color:var(--muted);font-size:14px;text-align:center;padding:8px 0}
+  h2{font-size:16px;margin:0 0 10px}
+  .note{font-size:13px;color:var(--muted);margin-top:10px}
+  .sep{border-top:1px solid var(--line);margin:10px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ===== ТРАТЫ ===== -->
+  <section id="view-spend">
+    <div class="head">
+      <b>Траты</b>
+      <span class="month">
+        <button class="prev" aria-label="Предыдущий месяц">‹</button>
+        <span class="mLabel"></span>
+        <button class="next" aria-label="Следующий месяц">›</button>
+      </span>
+    </div>
+
+    <div class="card">
+      <div class="sub">Осталось на повседневные траты</div>
+      <div class="big" id="left">—</div>
+      <div class="sub" id="leftSub"></div>
+      <div class="bar"><i id="leftBar" style="width:0"></i></div>
+    </div>
+
+    <form class="card" id="addForm" autocomplete="off">
+      <h2>Добавить трату</h2>
+      <input class="amount" id="amount" inputmode="decimal" placeholder="0 ₽">
+      <div class="chips" id="chips"></div>
+      <div class="two">
+        <input id="date" type="date">
+        <input id="note" placeholder="Комментарий">
+      </div>
+      <button class="btn" id="addBtn" type="submit" disabled>Добавить</button>
+    </form>
+
+    <div class="card">
+      <h2>Месяц целиком</h2>
+      <div id="month"></div>
+    </div>
+
+    <div class="card">
+      <h2>По категориям</h2>
+      <div id="cats"></div>
+    </div>
+
+    <div class="card">
+      <h2>Траты за месяц</h2>
+      <div id="list"></div>
+    </div>
+  </section>
+
+  <!-- ===== ДОХОД ===== -->
+  <section id="view-income" class="hidden">
+    <div class="head">
+      <b>Доход</b>
+      <span class="month">
+        <button class="prev" aria-label="Предыдущий месяц">‹</button>
+        <span class="mLabel"></span>
+        <button class="next" aria-label="Следующий месяц">›</button>
+      </span>
+    </div>
+
+    <div class="card">
+      <div class="sub">Доход за месяц</div>
+      <div class="big" id="incTotal">—</div>
+      <div class="sub" id="incSub"></div>
+    </div>
+
+    <form class="card" id="incForm" autocomplete="off">
+      <h2>Пришли деньги</h2>
+      <input class="amount" id="iAmount" inputmode="decimal" placeholder="0 ₽">
+      <div class="two">
+        <input id="iDate" type="date">
+        <input id="iNote" placeholder="Откуда (зарплата, аванс…)">
+      </div>
+      <button class="btn" id="incBtn" type="submit" disabled>Добавить доход</button>
+    </form>
+
+    <div class="card">
+      <h2>Поступления</h2>
+      <div id="iList"></div>
+    </div>
+  </section>
+
+  <!-- ===== КОПИЛКА ===== -->
+  <section id="view-save" class="hidden">
+    <div class="head"><b>Копилка на машину</b></div>
+
+    <div class="card">
+      <div class="sub">Накоплено</div>
+      <div class="big" id="saved">—</div>
+      <div class="sub" id="savedSub"></div>
+      <div class="bar"><i id="savedBar" style="width:0"></i></div>
+    </div>
+
+    <div class="card">
+      <h2>Прогноз</h2>
+      <div class="sub" id="forecast"></div>
+    </div>
+
+    <form class="card" id="saveForm" autocomplete="off">
+      <h2>Отложил</h2>
+      <input class="amount" id="sAmount" inputmode="decimal" placeholder="0 ₽">
+      <div class="two">
+        <input id="sDate" type="date">
+        <input id="sNote" placeholder="Комментарий">
+      </div>
+      <button class="btn" id="saveBtn" type="submit" disabled>Добавить в копилку</button>
+    </form>
+
+    <div class="card">
+      <h2>История</h2>
+      <div id="sList"></div>
+    </div>
+  </section>
+
+  <!-- ===== ВЫГРУЗКА ===== -->
+  <section id="view-data" class="hidden">
+    <div class="head"><b>Выгрузка</b></div>
+
+    <div class="card">
+      <h2>Excel</h2>
+      <div class="sub">Файл с листами: Сводка по месяцам, Траты, Доходы, Копилка, Лимиты. Его можно отправить на анализ.</div>
+      <button class="btn" id="exportBtn">Выгрузить в Excel</button>
+      <div class="note" id="exportNote"></div>
+    </div>
+
+    <div class="card">
+      <h2>Восстановить из файла</h2>
+      <div class="sub">Загрузи ранее выгруженный Excel-файл, например на новом телефоне. Текущие записи заменятся записями из файла.</div>
+      <input type="file" id="importFile" accept=".xlsx,.xls" class="hidden">
+      <button class="btn ghost" id="importBtn">Выбрать файл</button>
+    </div>
+
+    <div class="card">
+      <h2>Где хранятся данные</h2>
+      <div class="sub" id="storageInfo">Все записи хранятся только на этом телефоне. Время от времени делай выгрузку в Excel: это и отчёт, и резервная копия.</div>
+    </div>
+  </section>
+</div>
+
+<nav class="tabs">
+  <a href="#spend" data-v="spend" class="on">Траты</a>
+  <a href="#income" data-v="income">Доход</a>
+  <a href="#save" data-v="save">Копилка</a>
+  <a href="#data" data-v="data">Excel</a>
+</nav>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" async id="xlsxLib"></script>
+<script>
+/* ================== НАСТРОЙКИ ================== */
+const GOAL = 350000;
+// Повседневные траты — вносишь вручную
+const VAR = [
+  {name:"Еда", limit:16000},
+  {name:"Каршеринг", limit:3000},
+  {name:"Сигареты", limit:4000},
+  {name:"Спонтанное", limit:3000},
+];
+// Фиксированные платежи — учитываются автоматически каждый месяц
+const FIXED = [
+  {name:"Проезд", amount:1000},
+  {name:"Связь и кабельное", amount:1150},
+  {name:"Спортзал", amount:2800},
+  {name:"Подписка Claude", amount:2500},
+];
+const VAR_TOTAL = VAR.reduce((s,c)=>s+c.limit,0);
+const FIX_TOTAL = FIXED.reduce((s,c)=>s+c.amount,0);
+const BUDGET = VAR_TOTAL + FIX_TOTAL;
+const DEFAULT_INCOME = 85000;
+const KEY = "budget-app-v1";
+
+/* ================== ХРАНИЛИЩЕ ================== */
+let state = {expenses:[], incomes:[], savings:[]};
+let storageOk = true;
+function load(){
+  try{
+    const raw = localStorage.getItem(KEY);
+    if(raw){ const s = JSON.parse(raw); state = {expenses:s.expenses||[], incomes:s.incomes||[], savings:s.savings||[]}; }
+  }catch(e){ storageOk = false; }
+}
+function save(){
+  try{ localStorage.setItem(KEY, JSON.stringify(state)); return true; }
+  catch(e){ storageOk = false; toast("Не удалось сохранить на устройстве"); return false; }
+}
+load();
+try{ navigator.storage && navigator.storage.persist && navigator.storage.persist(); }catch(e){}
+
+/* ================== УТИЛИТЫ ================== */
+const $ = id => document.getElementById(id);
+const rub = n => Math.round(n).toLocaleString("ru-RU") + " ₽";
+const pad = n => String(n).padStart(2,"0");
+const ymd = d => d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const today = () => ymd(new Date());
+const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const parseAmt = v => { const n = parseFloat(String(v).replace(/\s/g,"").replace(",",".")); return isFinite(n) && n>0 ? Math.round(n*100)/100 : 0; };
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const sum = (arr) => arr.reduce((s,x)=>s+(+x.amount||0),0);
+const mKeyOf = d => d.getFullYear()+"-"+pad(d.getMonth()+1);
+function fmtDate(s){
+  if(typeof s!=="string" || s.length<10) return "";
+  const [y,m,d] = s.split("-").map(Number);
+  return new Date(y,m-1,d).toLocaleDateString("ru-RU",{day:"numeric",month:"short"});
+}
+function monthName(d){ return d.toLocaleDateString("ru-RU",{month:"long", year:"numeric"}).replace(" г.",""); }
+function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"),2000); }
+
+let cur = new Date(); cur = new Date(cur.getFullYear(), cur.getMonth(), 1);
+let selCat = null;
+
+/* ================== ВКЛАДКИ ================== */
+const VIEWS = ["spend","income","save","data"];
+function route(){
+  const h = location.hash.replace("#","");
+  const v = VIEWS.includes(h) ? h : "spend";
+  VIEWS.forEach(x=>$("view-"+x).classList.toggle("hidden", x!==v));
+  document.querySelectorAll(".tabs a").forEach(a=>a.classList.toggle("on", a.dataset.v===v));
+  window.scrollTo(0,0);
+}
+window.addEventListener("hashchange", route); route();
+
+document.querySelectorAll(".prev").forEach(b=>b.onclick=()=>{ cur=new Date(cur.getFullYear(),cur.getMonth()-1,1); render(); });
+document.querySelectorAll(".next").forEach(b=>b.onclick=()=>{ cur=new Date(cur.getFullYear(),cur.getMonth()+1,1); render(); });
+
+/* ================== ФОРМЫ ================== */
+$("chips").innerHTML = VAR.map(c=>`<button type="button" class="chip" data-c="${esc(c.name)}">${esc(c.name)}</button>`).join("");
+$("chips").addEventListener("click", e=>{
+  const b = e.target.closest(".chip"); if(!b) return;
+  selCat = b.dataset.c;
+  document.querySelectorAll(".chip").forEach(x=>x.classList.toggle("on", x===b));
+  checkForms();
+});
+["date","iDate","sDate"].forEach(id=>$(id).value=today());
+function checkForms(){
+  $("addBtn").disabled = !(selCat && parseAmt($("amount").value));
+  $("incBtn").disabled = !parseAmt($("iAmount").value);
+  $("saveBtn").disabled = !parseAmt($("sAmount").value);
+}
+["amount","iAmount","sAmount"].forEach(id=>$(id).addEventListener("input", checkForms));
+
+$("addForm").addEventListener("submit", e=>{
+  e.preventDefault();
+  const amount = parseAmt($("amount").value); if(!selCat || !amount) return;
+  state.expenses.push({id:uid(), date:$("date").value||today(), cat:selCat, amount, note:$("note").value.trim(), ts:Date.now()});
+  if(save()){ $("amount").value=""; $("note").value=""; toast("Записал: "+rub(amount)+" · "+selCat); }
+  checkForms(); render();
+});
+$("incForm").addEventListener("submit", e=>{
+  e.preventDefault();
+  const amount = parseAmt($("iAmount").value); if(!amount) return;
+  state.incomes.push({id:uid(), date:$("iDate").value||today(), amount, note:$("iNote").value.trim(), ts:Date.now()});
+  if(save()){ $("iAmount").value=""; $("iNote").value=""; toast("Доход +"+rub(amount)); }
+  checkForms(); render();
+});
+$("saveForm").addEventListener("submit", e=>{
+  e.preventDefault();
+  const amount = parseAmt($("sAmount").value); if(!amount) return;
+  state.savings.push({id:uid(), date:$("sDate").value||today(), amount, note:$("sNote").value.trim(), ts:Date.now()});
+  if(save()){ $("sAmount").value=""; $("sNote").value=""; toast("В копилке +"+rub(amount)); }
+  checkForms(); render();
+});
+
+/* удаление в два нажатия */
+document.addEventListener("click", e=>{
+  const b = e.target.closest(".del"); if(!b) return;
+  if(!b.classList.contains("sure")){
+    b.classList.add("sure"); b.textContent="Удалить?";
+    setTimeout(()=>{ if(b.isConnected){ b.classList.remove("sure"); b.textContent="✕"; } }, 3000);
+    return;
+  }
+  const list = state[b.dataset.list]; const i = list.findIndex(x=>x.id===b.dataset.id);
+  if(i>=0){ list.splice(i,1); save(); render(); toast("Удалено"); }
+});
+
+/* ================== РАСЧЁТЫ ================== */
+function inMonth(arr, key){ return arr.filter(x=>typeof x.date==="string" && x.date.startsWith(key)); }
+function monthIncome(key){ return sum(inMonth(state.incomes, key)); }
+function expectedIncome(){
+  // доход текущего месяца, если внесён; иначе последний месяц с доходом; иначе 85 000
+  // берём последний ЗАКОНЧЕННЫЙ месяц с доходом; текущий — только если в нём уже не меньше 85 000
+  const k = mKeyOf(new Date());
+  const keys = [...new Set(state.incomes.map(x=>x.date.slice(0,7)))].filter(x=>x<k).sort().reverse();
+  if(keys.length) return {v:monthIncome(keys[0]), src:"доход за "+monthName(new Date(+keys[0].slice(0,4), +keys[0].slice(5,7)-1, 1))};
+  const now = monthIncome(k); if(now>=DEFAULT_INCOME) return {v:now, src:"доход этого месяца"};
+  return {v:DEFAULT_INCOME, src:"ожидаемые 85 000 ₽ в месяц, пока нет полного месяца с внесённым доходом"};
+}
+
+/* ================== ОТРИСОВКА ================== */
+function render(){
+  const key = mKeyOf(cur);
+  document.querySelectorAll(".mLabel").forEach(s=>s.textContent = monthName(cur));
+  const items = inMonth(state.expenses, key).sort((a,b)=>b.date.localeCompare(a.date)||(b.ts||0)-(a.ts||0));
+  const spent = sum(items);
+  const left = VAR_TOTAL - spent;
+
+  // главная карточка
+  $("left").textContent = rub(left);
+  $("left").className = "big" + (left<0 ? " over" : "");
+  const now = new Date();
+  let sub = "потрачено "+rub(spent)+" из "+rub(VAR_TOTAL);
+  if(now.getFullYear()===cur.getFullYear() && now.getMonth()===cur.getMonth() && left>0){
+    const dim = new Date(cur.getFullYear(), cur.getMonth()+1, 0).getDate();
+    const daysLeft = dim - now.getDate() + 1;
+    sub += " · ~"+rub(left/daysLeft)+" в день";
+  }
+  $("leftSub").textContent = sub;
+  $("leftBar").style.width = Math.min(100, spent/VAR_TOTAL*100)+"%";
+  $("leftBar").style.background = spent>VAR_TOTAL ? "var(--bad)" : spent>VAR_TOTAL*.85 ? "var(--warn)" : "var(--accent)";
+
+  // месяц целиком
+  const inc = monthIncome(key);
+  const savedM = sum(inMonth(state.savings, key));
+  const free = inc - FIX_TOTAL - spent - savedM;
+  $("month").innerHTML = `
+    <div class="row"><span>Доход</span><span class="num">${inc? rub(inc) : '<span class="sub">не внесён</span>'}</span></div>
+    <div class="row"><span>Фиксированные платежи</span><span class="num">−${rub(FIX_TOTAL)}</span></div>
+    <div class="row"><span>Повседневные траты</span><span class="num">−${rub(spent)}</span></div>
+    <div class="row"><span>Отложено в копилку</span><span class="num">−${rub(savedM)}</span></div>
+    <div class="sep"></div>
+    <div class="row"><b>${inc? "Остаётся на руках" : "Итого расходов"}</b>
+      <b class="num ${inc && free<0 ? 'over':''}">${inc? rub(free) : rub(FIX_TOTAL+spent)}</b></div>
+    ${inc ? `<div class="note">При тратах ровно в лимите (${rub(BUDGET)}) в этом месяце можно отложить ${rub(Math.max(0,inc-BUDGET))}.</div>` : ""}`;
+
+  // категории
+  const by = {}; items.forEach(x=>{ by[x.cat]=(by[x.cat]||0)+(+x.amount||0); });
+  $("cats").innerHTML = VAR.map(c=>{
+    const s = by[c.name]||0, l = c.limit-s, p = Math.min(100, s/c.limit*100);
+    const col = s>c.limit ? "var(--bad)" : s>c.limit*.85 ? "var(--warn)" : "var(--accent)";
+    return `<div class="cat"><div class="row"><span>${esc(c.name)}</span>
+      <span class="num ${l<0?'over':''}">${l<0? "перерасход "+rub(-l) : "осталось "+rub(l)}</span></div>
+      <div class="sub">${rub(s)} из ${rub(c.limit)}</div>
+      <div class="bar"><i style="width:${p}%;background:${col}"></i></div></div>`;
+  }).join("") + FIXED.map(c=>`<div class="cat"><div class="row"><span>${esc(c.name)}<span class="tag">фикс.</span></span>
+      <span class="num">${rub(c.amount)}</span></div></div>`).join("");
+  // траты из старых категорий, которых больше нет в списке
+  const extra = Object.keys(by).filter(k=>!VAR.some(c=>c.name===k));
+  if(extra.length) $("cats").innerHTML += extra.map(k=>`<div class="cat"><div class="row"><span>${esc(k)}</span><span class="num">${rub(by[k])}</span></div></div>`).join("");
+
+  $("list").innerHTML = items.length ? items.map(x=>`
+    <div class="item"><div class="l"><div class="t">${esc(x.cat)}</div>
+      <div class="n">${esc(fmtDate(x.date))}${x.note? " · "+esc(x.note):""}</div></div>
+      <div class="r">${rub(+x.amount||0)}<button class="del" data-list="expenses" data-id="${esc(x.id)}">✕</button></div></div>`).join("")
+    : `<div class="empty">В этом месяце трат пока нет</div>`;
+
+  // доход
+  const iItems = inMonth(state.incomes, key).sort((a,b)=>b.date.localeCompare(a.date)||(b.ts||0)-(a.ts||0));
+  $("incTotal").textContent = rub(inc);
+  $("incSub").textContent = inc
+    ? (inc>=BUDGET ? "После всех трат по лимиту можно отложить "+rub(inc-BUDGET) : "Не хватает "+rub(BUDGET-inc)+" до лимита трат "+rub(BUDGET))
+    : "Впиши зарплату и аванс, когда придут";
+  $("iList").innerHTML = iItems.length ? iItems.map(x=>`
+    <div class="item"><div class="l"><div class="t">+${rub(+x.amount||0)}</div>
+      <div class="n">${esc(fmtDate(x.date))}${x.note? " · "+esc(x.note):""}</div></div>
+      <div class="r"><button class="del" data-list="incomes" data-id="${esc(x.id)}">✕</button></div></div>`).join("")
+    : `<div class="empty">В этом месяце поступлений пока нет</div>`;
+
+  // копилка
+  const total = sum(state.savings);
+  $("saved").textContent = rub(total);
+  const rest = Math.max(0, GOAL-total);
+  $("savedSub").textContent = rest>0 ? ("до цели "+rub(rest)+" · "+Math.floor(total/GOAL*100)+"%") : "Цель 350 000 ₽ достигнута!";
+  $("savedBar").style.width = Math.min(100,total/GOAL*100)+"%";
+  $("savedBar").style.background = total>=GOAL ? "var(--ok)" : "var(--accent)";
+
+  const ei = expectedIncome();
+  const rate = ei.v - BUDGET;
+  let fc;
+  if(rest<=0) fc = "Цель достигнута 🎉";
+  else if(rate<=0) fc = "При доходе "+rub(ei.v)+" и лимите трат "+rub(BUDGET)+" отложить не получится: нужно поднять доход или урезать траты.";
+  else {
+    const months = Math.ceil(rest/rate);
+    const eta = new Date(); eta.setDate(1); eta.setMonth(eta.getMonth()+months);
+    fc = "Если тратить в пределах лимита ("+rub(BUDGET)+"), получится откладывать ~"+rub(rate)+" в месяц. Цель будет примерно к: <b>"+esc(monthName(eta))+"</b>.<div class='note'>Расчёт по: "+esc(ei.src)+".</div>";
+  }
+  $("forecast").innerHTML = fc;
+
+  const sItems = state.savings.slice().sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.ts||0)-(a.ts||0));
+  $("sList").innerHTML = sItems.length ? sItems.map(x=>`
+    <div class="item"><div class="l"><div class="t">+${rub(+x.amount||0)}</div>
+      <div class="n">${esc(fmtDate(x.date))}${x.note? " · "+esc(x.note):""}</div></div>
+      <div class="r"><button class="del" data-list="savings" data-id="${esc(x.id)}">✕</button></div></div>`).join("")
+    : `<div class="empty">Пока пусто</div>`;
+
+  if(!storageOk) $("storageInfo").innerHTML = "<span class='over'>Браузер не даёт сохранять данные. Открой приложение с главного экрана, не в приватном режиме.</span>";
+}
+render();
+
+/* ================== EXCEL ================== */
+function toDate(s){ const [y,m,d]=String(s).split("-").map(Number); return new Date(y,(m||1)-1,d||1); }
+function fromCell(v){
+  if(v instanceof Date){ const d = new Date(v.getTime()+12*3600e3); return ymd(d); }
+  if(typeof v==="number"){ const d = new Date(Math.round((v-25569)*86400e3)); return d.getUTCFullYear()+"-"+pad(d.getUTCMonth()+1)+"-"+pad(d.getUTCDate()); }
+  const s = String(v||"").trim();
+  let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/); if(m) return m[1]+"-"+pad(m[2])+"-"+pad(m[3]);
+  m = s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})/); if(m) return m[3]+"-"+pad(m[2])+"-"+pad(m[1]);
+  return today();
+}
+
+function buildWorkbook(){
+  const X = window.XLSX;
+  const wb = X.utils.book_new();
+  const byDate = (a,b)=>a.date.localeCompare(b.date)||(a.ts||0)-(b.ts||0);
+
+  // Сводка по месяцам
+  const keys = [...new Set([...state.expenses,...state.incomes,...state.savings].map(x=>x.date.slice(0,7)))].sort();
+  const head = ["Месяц","Доход","Фикс. платежи","Повседневные траты","Отложено","Остаток",...VAR.map(c=>c.name)];
+  const rows = keys.map(k=>{
+    const ex = inMonth(state.expenses,k), inc = monthIncome(k), sv = sum(inMonth(state.savings,k)), sp = sum(ex);
+    return [k, inc, FIX_TOTAL, sp, sv, inc-FIX_TOTAL-sp-sv, ...VAR.map(c=>sum(ex.filter(x=>x.cat===c.name)))];
+  });
+  const ws0 = X.utils.aoa_to_sheet([head, ...rows]);
+  ws0["!cols"] = head.map(()=>({wch:16}));
+  X.utils.book_append_sheet(wb, ws0, "Сводка");
+
+  const mk = (name, header, data) => {
+    const ws = X.utils.aoa_to_sheet([header, ...data], {cellDates:true});
+    // формат дат
+    for(let r=1;r<=data.length;r++){ const c = ws[X.utils.encode_cell({r, c:0})]; if(c) c.z = "dd.mm.yyyy"; }
+    ws["!cols"] = header.map((h,i)=>({wch: i===header.length-1 ? 36 : 16}));
+    X.utils.book_append_sheet(wb, ws, name);
+  };
+  mk("Траты", ["Дата","Категория","Сумма","Комментарий"], state.expenses.slice().sort(byDate).map(x=>[toDate(x.date), x.cat, +x.amount, x.note||""]));
+  mk("Доходы", ["Дата","Сумма","Комментарий"], state.incomes.slice().sort(byDate).map(x=>[toDate(x.date), +x.amount, x.note||""]));
+  mk("Копилка", ["Дата","Сумма","Комментарий"], state.savings.slice().sort(byDate).map(x=>[toDate(x.date), +x.amount, x.note||""]));
+
+  const lim = X.utils.aoa_to_sheet([["Категория","Сумма в месяц","Тип"],
+    ...VAR.map(c=>[c.name,c.limit,"лимит"]), ...FIXED.map(c=>[c.name,c.amount,"фиксированный"]),
+    ["Итого",BUDGET,""],[],["Цель копилки",GOAL,""]]);
+  lim["!cols"]=[{wch:22},{wch:16},{wch:16}];
+  X.utils.book_append_sheet(wb, lim, "Лимиты");
+  return wb;
+}
+
+$("exportBtn").addEventListener("click", async ()=>{
+  if(!window.XLSX){ $("exportNote").textContent = "Модуль Excel ещё не загрузился. Нужен интернет: подключись и попробуй снова."; return; }
+  if(!state.expenses.length && !state.incomes.length && !state.savings.length){ toast("Пока нечего выгружать"); return; }
+  const wb = buildWorkbook();
+  const out = XLSX.write(wb, {bookType:"xlsx", type:"array"});
+  const name = "budget_"+today()+".xlsx";
+  const type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+  const blob = new Blob([out], {type});
+  try{
+    const file = new File([blob], name, {type});
+    if(navigator.canShare && navigator.canShare({files:[file]})){
+      await navigator.share({files:[file], title:name});
+      $("exportNote").textContent = "Готово. Можно сохранить в «Файлы» или сразу отправить в чат.";
+      return;
+    }
+  }catch(e){ if(e && e.name==="AbortError") return; }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+  $("exportNote").textContent = "Файл "+name+" сохранён.";
+});
+
+/* восстановление */
+$("importBtn").addEventListener("click", ()=>{
+  if(!window.XLSX){ toast("Нужен интернет, чтобы прочитать Excel"); return; }
+  $("importFile").click();
+});
+$("importFile").addEventListener("change", async e=>{
+  const f = e.target.files[0]; e.target.value=""; if(!f) return;
+  try{
+    const wb = XLSX.read(await f.arrayBuffer(), {cellDates:true});
+    const rows = n => wb.Sheets[n] ? XLSX.utils.sheet_to_json(wb.Sheets[n], {header:1, raw:true}).slice(1).filter(r=>r && r.length && r[0]!=null && r[0]!=="") : [];
+    const ex = rows("Траты").map(r=>({id:uid(), date:fromCell(r[0]), cat:String(r[1]||"Спонтанное"), amount:+r[2]||0, note:String(r[3]??""), ts:Date.now()})).filter(x=>x.amount>0);
+    const inc = rows("Доходы").map(r=>({id:uid(), date:fromCell(r[0]), amount:+r[1]||0, note:String(r[2]??""), ts:Date.now()})).filter(x=>x.amount>0);
+    const sv = rows("Копилка").map(r=>({id:uid(), date:fromCell(r[0]), amount:+r[1]||0, note:String(r[2]??""), ts:Date.now()})).filter(x=>x.amount>0);
+    if(!ex.length && !inc.length && !sv.length){ toast("В файле не нашлось записей"); return; }
+    showConfirm(`В файле: трат — ${ex.length}, доходов — ${inc.length}, пополнений копилки — ${sv.length}. Заменить текущие записи?`, ()=>{
+      state = {expenses:ex, incomes:inc, savings:sv}; save(); render(); toast("Данные восстановлены");
+    });
+  }catch(err){ toast("Не получилось прочитать файл"); }
+});
+
+function showConfirm(text, onYes){
+  const card = $("importBtn").parentElement;
+  let box = $("confirmBox"); if(box) box.remove();
+  box = document.createElement("div"); box.id="confirmBox";
+  box.innerHTML = `<div class="note">${esc(text)}</div><div class="two"><button class="btn ghost" data-a="no">Отмена</button><button class="btn danger" data-a="yes">Заменить</button></div>`;
+  card.appendChild(box);
+  box.addEventListener("click", ev=>{
+    const a = ev.target.dataset.a; if(!a) return;
+    box.remove(); if(a==="yes") onYes();
+  });
+}
+</script>
+</body>
+</html>
