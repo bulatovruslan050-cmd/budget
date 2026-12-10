@@ -383,10 +383,12 @@ function renderHome(){
   const now = new Date(), isCur = k===mKey(now);
   const net = st.inc - st.exp - st.toGoals - st.toDebts;
   let perDay = "";
+  const unpaidFx = sum(S.fixed.filter(f=>!fixedPaid(f,k)));
+  const leftFree = B - st.exp - unpaidFx;
   if(isCur){
     const dim = new Date(cur.getFullYear(), cur.getMonth()+1, 0).getDate();
-    const left = B - st.exp, dl = dim - now.getDate() + 1;
-    perDay = left>0 ? ` · ~${rub(left/dl)} в день` : "";
+    const dl = dim - now.getDate() + 1;
+    perDay = leftFree>0 ? ` · ~${rub(leftFree/dl)} в день` : "";
   }
   const pct = B ? Math.min(100, st.exp/B*100) : 0;
   const barCol = st.exp>B ? "var(--bad)" : st.exp>B*.85 ? "var(--warn)" : "var(--accent)";
@@ -422,8 +424,9 @@ function renderHome(){
     <div class="sep"></div>
     <div class="row"><span>Бюджет на месяц</span><span class="num">${rub(st.exp)} / ${rub(B)}</span></div>
     <div class="bar"><i style="width:${pct}%;background:${barCol}"></i></div>
-    <div class="small" style="margin-top:6px">${st.exp<=B ? "Осталось "+rub(B-st.exp)+perDay : "Перерасход "+rub(st.exp-B)}</div>
-    ${st.inc ? `<div class="small">При тратах в бюджете можно отложить ${rub(Math.max(0, st.inc-B))}</div>` : ""}
+    <div class="small" style="margin-top:6px">${leftFree>=0 ? "На повседневные траты осталось "+rub(leftFree)+perDay : "Перерасход "+rub(-leftFree)}</div>
+    ${unpaidFx ? `<div class="small">Ещё не оплачены обязательные платежи: ${rub(unpaidFx)} (они уже вычтены)</div>` : ""}
+    ${st.inc ? (()=>{ const can = st.inc - st.toDebts - Math.max(B, st.exp+unpaidFx); return `<div class="small">${can>=0 ? "Из уже полученных денег после долгов и бюджета можно отложить "+rub(can) : "Из уже полученных денег после долгов и бюджета не хватает "+rub(-can)+" — закроет следующая зарплата"}</div>`; })() : ""}
     ${S.settings.monthlySave ? (()=>{ const ms=S.settings.monthlySave, pp=Math.min(100, Math.max(0,st.toGoals)/ms*100);
       return `<div class="sep"></div><div class="row"><span>Отложить в этом месяце</span><span class="num">${rub(Math.max(0,st.toGoals))} / ${rub(ms)}</span></div>
       <div class="bar"><i style="width:${pp}%;background:#2EE6A8"></i></div>
